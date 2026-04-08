@@ -1,0 +1,294 @@
+/* ====== PRINTABLE INVOICE — hidden on screen, shown on print ====== */
+
+.print-invoice {
+  display: none;
+}
+
+/* ====== SCREEN LAYOUT ====== */
+.screen-only {
+  display: block;
+}
+
+/* ====== PRINT INVOICE STYLES (always active so html2canvas can render them) ====== */
+
+.print-invoice-inner {
+  max-width: 100%;
+  padding: 30pt 20pt;
+  background: white;
+  color: #333;
+  font-family: 'Segoe UI', Arial, sans-serif;
+  font-size: 10pt;
+  line-height: 1.5;
+}
+
+/* ---- Header ---- */
+.print-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 30pt;
+}
+
+.print-header-left {
+  display: flex;
+  flex-direction: column;
+}
+
+.print-logo {
+  width: 60pt;
+  height: auto;
+  margin-bottom: 10pt;
+  filter: brightness(0) saturate(100%) invert(17%) sepia(30%) saturate(1200%) hue-rotate(180deg) brightness(90%) contrast(100%);
+}
+
+.print-company-name {
+  font-size: 14pt;
+  font-weight: 700;
+  color: #1a365d;
+  margin-bottom: 2pt;
+}
+
+.print-company-detail {
+  font-size: 9pt;
+  color: #666;
+  line-height: 1.6;
+}
+
+.print-header-right {
+  text-align: right;
+}
+
+.print-invoice-title {
+  font-size: 28pt;
+  font-weight: 700;
+  color: #1a365d;
+  line-height: 1;
+}
+
+.print-invoice-num {
+  font-size: 10pt;
+  color: #666;
+  margin-bottom: 16pt;
+}
+
+.print-balance-label {
+  font-size: 9pt;
+  color: #666;
+  text-align: right;
+}
+
+.print-balance-amount {
+  font-size: 18pt;
+  font-weight: 700;
+  color: #1a365d;
+}
+
+/* ---- Addresses ---- */
+.print-addresses {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 24pt;
+}
+
+.print-bill-to {
+  flex: 1;
+}
+
+.print-section-label {
+  font-size: 9pt;
+  color: #999;
+  text-transform: uppercase;
+  letter-spacing: 0.5pt;
+  margin-bottom: 4pt;
+}
+
+.print-client-name {
+  font-size: 12pt;
+  font-weight: 700;
+  color: #1a365d;
+  margin-bottom: 2pt;
+}
+
+.print-client-detail {
+  font-size: 9pt;
+  color: #555;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.print-dates {
+  text-align: right;
+}
+
+.print-date-row {
+  margin-bottom: 4pt;
+}
+
+.print-date-label {
+  font-size: 9pt;
+  color: #999;
+  margin-right: 10pt;
+}
+
+.print-date-value {
+  font-size: 10pt;
+  color: #333;
+  font-weight: 500;
+}
+
+/* ---- Items Table ---- */
+.print-items-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 24pt;
+}
+
+.print-items-table thead tr {
+  background-color: #1a365d;
+}
+
+.print-items-table th {
+  color: white;
+  font-size: 9pt;
+  font-weight: 600;
+  padding: 10pt 12pt;
+  text-align: left;
+}
+
+.print-th-num {
+  width: 30pt;
+}
+
+.print-th-desc {
+  width: auto;
+}
+
+.print-th-qty,
+.print-th-rate,
+.print-th-amount {
+  text-align: right;
+  width: 70pt;
+}
+
+.print-items-table td {
+  padding: 10pt 12pt;
+  font-size: 10pt;
+  color: #333;
+  border-bottom: 0.5pt solid #e5e5e5;
+}
+
+.print-td-desc {
+  color: #333;
+}
+
+.print-td-right {
+  text-align: right;
+}
+
+.print-items-table tbody tr:nth-child(even) {
+  background-color: #f9fafb;
+}
+
+/* ---- Totals ---- */
+.print-totals {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 30pt;
+}
+
+.print-notes-area {
+  flex: 1;
+  max-width: 55%;
+}
+
+.print-notes-label {
+  font-size: 10pt;
+  font-weight: 700;
+  color: #333;
+  margin-bottom: 4pt;
+}
+
+.print-notes-text {
+  font-size: 9pt;
+  color: #666;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.print-totals-box {
+  width: 200pt;
+}
+
+.print-total-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6pt 10pt;
+  font-size: 10pt;
+  border-bottom: 0.5pt solid #e5e5e5;
+}
+
+.print-total-bold {
+  font-weight: 700;
+  font-size: 11pt;
+  color: #333;
+  border-bottom: none;
+}
+
+.print-total-due {
+  background-color: #1a365d;
+  color: white;
+  font-weight: 700;
+  font-size: 11pt;
+  border-radius: 3pt;
+  padding: 8pt 10pt;
+  margin-top: 4pt;
+}
+
+.print-total-due span {
+  color: white;
+}
+
+/* ---- Footer ---- */
+.print-footer {
+  margin-top: 40pt;
+  text-align: center;
+  font-size: 8pt;
+  color: #999;
+  border-top: 0.5pt solid #e5e5e5;
+  padding-top: 10pt;
+}
+
+/* ====== PRINT MEDIA QUERY — just toggle visibility ====== */
+@page {
+  size: A4;
+  margin: 0;
+}
+
+@media print {
+  .screen-only {
+    display: none !important;
+  }
+
+  .print-invoice {
+    display: block !important;
+    position: static !important;
+    left: auto !important;
+    width: auto !important;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background: white !important;
+    color: #333 !important;
+  }
+}

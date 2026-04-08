@@ -5,8 +5,15 @@
 
 @custom-variant dark (&:is(.dark *));
 
+html {
+  margin: 0;
+  padding: 0;
+  background: linear-gradient(to right, rgba(0,0,0,0.9), rgba(23,37,84,0.8), rgba(0,0,0,0.6));
+}
+
 body {
   margin: 0;
+  padding: 0;
 }
 
 @theme inline {
@@ -121,14 +128,74 @@ body {
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* Normalize date inputs on iOS so they match text inputs */
+input[type="date"] {
+  min-height: 0;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* Override browser autofill styles to keep dark input styling */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+textarea:-webkit-autofill:hover,
+textarea:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px rgba(255, 255, 255, 0.1) inset !important;
+  -webkit-text-fill-color: white !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-black text-foreground;
   }
   html {
     @apply font-sans;
+  }
+}
+
+@media print {
+  body {
+    background: white !important;
+    color: black !important;
+  }
+
+  /* Hide backgrounds and make them white */
+  .bg-black,
+  .bg-gradient-to-r,
+  .bg-cover,
+  .bg-center,
+  .bg-white\/5,
+  .bg-white\/10 {
+    background: white !important;
+  }
+
+  /* Make text black */
+  .text-white,
+  .text-gray-300,
+  .text-gray-400,
+  .text-gray-500 {
+    color: black !important;
+  }
+
+  /* Adjust borders */
+  .border-white\/10,
+  .border-white\/20 {
+    border-color: black !important;
+  }
+
+  /* Hide the print button */
+  button {
+    display: none !important;
+  }
+
+  /* Ensure cards are visible */
+  .backdrop-blur-md {
+    backdrop-filter: none !important;
   }
 }
