@@ -46,53 +46,30 @@ export default function AboutPage() {
             />
           </div>
 
-          <div className="grid md:grid-cols-2 gap-8">
-            {/* About Text */}
-            <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl p-8">
-              <h2 className="text-2xl font-semibold text-yellow-400 mb-4">Our Story</h2>
-              <p className="text-gray-300 leading-relaxed">
-                MJR Decorators Ltd. is a professional decoration and renovation company
-                based in London. With over 15 years of experience, we specialise in
-                transforming homes with modern design, precision, and exceptional
-                craftsmanship.
-              </p>
-              <p className="text-gray-300 leading-relaxed mt-4">
-                From full home renovations to interior design and kitchen remodels,
-                our team delivers high-quality results that exceed expectations.
-                We take pride in every project and treat every home as if it were our own.
-              </p>
-            </div>
-
-            {/* Services */}
-            <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl p-8">
-              <h2 className="text-2xl font-semibold text-yellow-400 mb-4">Our Services</h2>
-              <ul className="text-gray-300 space-y-3">
-                <li className="flex items-center gap-2">
-                  <span className="w-2 h-2 bg-yellow-400 rounded-full" />
-                  Full Home Renovation
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="w-2 h-2 bg-yellow-400 rounded-full" />
-                  Kitchen Remodel
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="w-2 h-2 bg-yellow-400 rounded-full" />
-                  Interior Design
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="w-2 h-2 bg-yellow-400 rounded-full" />
-                  Painting & Decorating
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="w-2 h-2 bg-yellow-400 rounded-full" />
-                  Bathroom Renovation
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="w-2 h-2 bg-yellow-400 rounded-full" />
-                  Flooring & Tiling
-                </li>
-              </ul>
-            </div>
+          <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl p-8">
+            <h2 className="text-2xl font-semibold text-yellow-400 mb-4">Our Story</h2>
+            <p className="text-gray-300 leading-relaxed">
+              MJR Decorators Ltd is a UK-based company established in 2019 by founder Marcelo Righi,
+              bringing extensive hands-on experience in the full decoration sector.
+            </p>
+            <p className="text-gray-300 leading-relaxed mt-4">
+              We specialise in delivering high-quality painting and decorating services for both
+              residential properties and large commercial projects. Our team of over 20 skilled,
+              reliable, and fully trained professionals is committed to completing every job to the
+              highest standard.
+            </p>
+            <p className="text-gray-300 leading-relaxed mt-4">
+              At MJR, we pride ourselves on professionalism, attention to detail, and delivering
+              projects on time and within budget. Whether it's a private home or a large-scale
+              contract, we approach every project with the same level of care and precision.
+            </p>
+            <p className="text-gray-300 leading-relaxed mt-4">
+              We use quality materials and proven techniques to ensure a flawless finish that
+              enhances and adds value to your property.
+            </p>
+            <p className="mt-6 text-yellow-400 font-semibold tracking-wide">
+              Reliable. Professional. High-quality finishes.
+            </p>
           </div>
 
           {/* Contact Section */}

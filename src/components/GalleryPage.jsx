@@ -1,47 +1,28 @@
-import React from "react";
-import { motion } from "framer-motion";
+import React, { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import Navbar from "./Navbar";
 
-const GALLERY_IMAGES = [
-  {
-    src: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=600",
-    alt: "Modern living room renovation",
-  },
-  {
-    src: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=600",
-    alt: "Luxury home interior",
-  },
-  {
-    src: "https://images.unsplash.com/photo-1556909212-d5b604d0c90d?w=600",
-    alt: "Kitchen remodel",
-  },
-  {
-    src: "https://images.unsplash.com/photo-1552321554-5fefe8c9ef14?w=600",
-    alt: "Bathroom renovation",
-  },
-  {
-    src: "https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?w=600",
-    alt: "Bedroom decoration",
-  },
-  {
-    src: "https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=600",
-    alt: "Modern kitchen design",
-  },
-  {
-    src: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=600",
-    alt: "Living room painting",
-  },
-  {
-    src: "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=600",
-    alt: "Hallway renovation",
-  },
-  {
-    src: "https://images.unsplash.com/photo-1600573472592-401b489a3cdc?w=600",
-    alt: "Dining room design",
-  },
-];
+// Vite scans src/assets/gallery at build time — add images there and they appear automatically
+const imageModules = import.meta.glob("../assets/gallery/*.{jpg,jpeg,png,webp,avif}", {
+  eager: true,
+  query: "?url",
+  import: "default",
+});
+
+const GALLERY_IMAGES = Object.entries(imageModules).map(([path, url]) => ({
+  src: url,
+  alt: path.split("/").pop().replace(/\.[^.]+$/, "").replace(/[-_]/g, " "),
+}));
 
 export default function GalleryPage() {
+  const [selected, setSelected] = useState(null);
+
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === "Escape") setSelected(null); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   return (
     <div className="min-h-screen w-full text-white bg-black">
       <Navbar />
@@ -58,24 +39,60 @@ export default function GalleryPage() {
 
       {/* Gallery Grid */}
       <div className="px-6 md:px-16 pb-16">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {GALLERY_IMAGES.map((image, index) => (
-            <motion.div
-              key={index}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.1 }}
-              className="overflow-hidden rounded-2xl border border-white/10"
-            >
-              <img
-                src={image.src}
-                alt={image.alt}
-                className="w-full h-64 object-cover hover:scale-105 transition-transform duration-300"
-              />
-            </motion.div>
-          ))}
-        </div>
+        {GALLERY_IMAGES.length === 0 ? (
+          <p className="text-center text-gray-500 mt-16">
+            No images yet — drop your photos into <code className="text-yellow-400">src/assets/gallery/</code>
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {GALLERY_IMAGES.map((image, index) => (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.05 }}
+                className="overflow-hidden rounded-2xl border border-white/10 cursor-pointer"
+                onClick={() => setSelected(image)}
+              >
+                <img
+                  src={image.src}
+                  alt={image.alt}
+                  className="w-full h-64 object-cover hover:scale-105 transition-transform duration-300"
+                />
+              </motion.div>
+            ))}
+          </div>
+        )}
       </div>
+
+      {/* Lightbox */}
+      <AnimatePresence>
+        {selected && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
+            onClick={() => setSelected(null)}
+          >
+            <motion.img
+              initial={{ scale: 0.9 }}
+              animate={{ scale: 1 }}
+              exit={{ scale: 0.9 }}
+              src={selected.src}
+              alt={selected.alt}
+              className="max-h-[90vh] max-w-full rounded-xl object-contain"
+              onClick={(e) => e.stopPropagation()}
+            />
+            <button
+              onClick={() => setSelected(null)}
+              className="absolute top-4 right-4 text-white text-3xl leading-none hover:text-yellow-400 transition"
+            >
+              ✕
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* CTA */}
       <div className="px-6 pb-16 text-center">

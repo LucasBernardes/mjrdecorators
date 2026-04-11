@@ -2,7 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Phone, Mail, MapPin } from "lucide-react";
-import logo from "/Gemini_Generated_Image_k772e7k772e7k772 Background Removed.png";
+import logo from "../components/Logo-Colorido.png";
 import Navbar from "./Navbar";
 
 export default function RenovatorLanding() {
@@ -40,7 +40,11 @@ export default function RenovatorLanding() {
             craftsmanship. Serving all London areas.
           </p>
 
-          {/* 3 Main Buttons */}
+          <p className="mt-2 text-yellow-400 max-w-lg text-base italic">
+            The more you know the more you trust
+          </p>
+
+          {/* 2 Main Buttons */}
           <div className="mt-10 flex flex-col gap-4 w-full max-w-md">
             <Link
               to="/about"
@@ -53,7 +57,7 @@ export default function RenovatorLanding() {
               to="/gallery"
               className="px-6 py-4 border border-yellow-400 text-yellow-400 rounded-xl font-semibold text-lg hover:bg-yellow-400 hover:text-black transition text-center"
             >
-              Fully Decorator
+              Our Work
             </Link>
 
             <a
@@ -66,7 +70,7 @@ export default function RenovatorLanding() {
 
           {/* Contact Info */}
           <div className="mt-10 flex flex-col md:flex-row gap-4 text-sm text-gray-300">
-            <a href="tel:+447401457822" className="flex items-center gap-2 hover:text-yellow-400 transition">
+            <a href="https://wa.me/447401457822?text=Hi!%20I%20found%20you%20through%20your%20website%20and%20I'd%20like%20to%20get%20a%20free%20quote." target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-yellow-400 transition">
               <Phone size={16} /> 07401 457822
             </a>
             <a href="mailto:mjrdecorators.uk@gmail.com" className="flex items-center gap-2 hover:text-yellow-400 transition">
@@ -83,7 +87,7 @@ export default function RenovatorLanding() {
       <div className="relative mt-24 z-10 px-6 md:px-16 pb-12">
         <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl p-6 text-center max-w-3xl mx-auto">
           <h2 className="text-xl md:text-2xl font-semibold">
-            15+ Years Experience
+            20 Years of Experience
           </h2>
           <p className="mt-3 text-gray-300 text-sm md:text-base">
             We deliver high-end renovations with attention to detail, modern

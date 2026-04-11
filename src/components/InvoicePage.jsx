@@ -40,14 +40,14 @@ function loadClients() {
   }
 }
 
-function saveClient({ name, address, email, vat }) {
+function saveClient({ name, email, utr }) {
   if (!name.trim()) return;
   const clients = loadClients();
   const idx = clients.findIndex((c) => c.name.toLowerCase() === name.toLowerCase());
   if (idx >= 0) {
-    clients[idx] = { name, address, email, vat };
+    clients[idx] = { name, email, utr };
   } else {
-    clients.push({ name, address, email, vat });
+    clients.push({ name, email, utr });
   }
   localStorage.setItem(CLIENTS_KEY, JSON.stringify(clients));
 }
@@ -62,9 +62,43 @@ function generateInvoiceNumber() {
 
 const emptyItem = { description: "", quantity: 1, unitPrice: 0 };
 
-function todayUK() {
-  const d = new Date();
-  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
+
+function fmt2(n) { return String(n).padStart(2, "0"); }
+
+function getWeeksOfYear(year) {
+  // ISO week 1 = week containing first Thursday; find its Monday
+  const jan4 = new Date(year, 0, 4);
+  const dow = jan4.getDay() || 7; // treat Sun as 7
+  const monday = new Date(jan4);
+  monday.setDate(jan4.getDate() - (dow - 1));
+
+  const weeks = [];
+  let cur = new Date(monday);
+  for (let w = 1; w <= 53; w++) {
+    const fri = new Date(cur);
+    fri.setDate(cur.getDate() + 4);
+    if (cur.getFullYear() > year && w > 1) break;
+    const label = `Week ${w}  ${fmt2(cur.getDate())}/${fmt2(cur.getMonth() + 1)} – ${fmt2(fri.getDate())}/${fmt2(fri.getMonth() + 1)}`;
+    const value = `${fmt2(fri.getDate())}/${fmt2(fri.getMonth() + 1)}/${fri.getFullYear()}`;
+    weeks.push({ label, value, week: w });
+    cur.setDate(cur.getDate() + 7);
+  }
+  return weeks;
+}
+
+function currentWeekValue() {
+  const today = new Date();
+  const year = today.getFullYear();
+  const weeks = getWeeksOfYear(year);
+  // Find week where today falls between Monday and Friday
+  for (const w of weeks) {
+    const parts = w.value.split("/");
+    const fri = new Date(parts[2], parts[1] - 1, parts[0]);
+    const mon = new Date(fri);
+    mon.setDate(fri.getDate() - 4);
+    if (today >= mon && today <= fri) return w.value;
+  }
+  return weeks[weeks.length - 1].value;
 }
 
 function formatDate(dateStr) {
@@ -87,16 +121,19 @@ export default function InvoicePage() {
   const companyPhone = "07401 457822";
   const companyVAT = "327625202";
   const companyUTR = "2151403148";
-  const bankDetails = "";
-  const [taxRate, setTaxRate] = useState(cached.taxRate ?? 20);
+  const [bankName, setBankName] = useState(cached.bankName ?? "");
+  const [sortCode, setSortCode] = useState(cached.sortCode ?? "");
+  const [accountNumber, setAccountNumber] = useState(cached.accountNumber ?? "");
+  const [cisRate, setCisRate] = useState(cached.cisRate ?? 20);
 
-  const [invoiceNumber, setInvoiceNumber] = useState(() => generateInvoiceNumber());
-  const [invoiceDate, setInvoiceDate] = useState(todayUK());
+  const [invoiceNumber] = useState(() => generateInvoiceNumber());
+  const weekOptions = getWeeksOfYear(new Date().getFullYear());
+  const [invoiceDate, setInvoiceDate] = useState(currentWeekValue());
   const [dueDate, setDueDate] = useState("");
-  const [clientName, setClientName] = useState("");
-  const [clientAddress, setClientAddress] = useState("");
-  const [clientEmail, setClientEmail] = useState("");
-  const [clientVAT, setClientVAT] = useState("");
+  const [clientName, setClientName] = useState(cached.workerName ?? "");
+  const [clientEmail, setClientEmail] = useState(cached.workerEmail ?? "");
+  const [clientAddress, setClientAddress] = useState(cached.workerAddress ?? "");
+  const [clientUTR, setClientUTR] = useState(cached.workerUTR ?? "");
   const [clientSuggestions, setClientSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [items, setItems] = useState([{ ...emptyItem }]);
@@ -105,8 +142,8 @@ export default function InvoicePage() {
   const printRef = useRef(null);
 
   useEffect(() => {
-    saveCache({ taxRate });
-  }, [taxRate]);
+    saveCache({ cisRate, bankName, sortCode, accountNumber, workerName: clientName, workerEmail: clientEmail, workerAddress: clientAddress, workerUTR: clientUTR });
+  }, [cisRate, bankName, sortCode, accountNumber, clientName, clientEmail, clientAddress, clientUTR]);
 
 
   const handleClientNameChange = (value) => {
@@ -124,9 +161,8 @@ export default function InvoicePage() {
 
   const selectClient = (client) => {
     setClientName(client.name);
-    setClientAddress(client.address || "");
     setClientEmail(client.email || "");
-    setClientVAT(client.vat || "");
+    setClientUTR(client.utr || "");
     setShowSuggestions(false);
   };
 
@@ -174,8 +210,27 @@ export default function InvoicePage() {
     } catch { return false; }
   };
 
+  const invoiceRef = () => {
+    const initials = clientName.trim().split(/\s+/).filter(Boolean).map(w => w[0].toUpperCase()).join("");
+    return `${initials || "INV"}-${invoiceNumber || "0001"}`;
+  };
+
+  const pdfFilename = () => `${invoiceRef()}.pdf`;
+
+  const handleDownloadPDF = async () => {
+    saveClient({ name: clientName, email: clientEmail, utr: clientUTR });
+    const blob = await generatePDF();
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = pdfFilename();
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const handlePrint = async () => {
-    saveClient({ name: clientName, address: clientAddress, email: clientEmail, vat: clientVAT });
+    saveClient({ name: clientName, email: clientEmail, utr: clientUTR });
 
     if (canShareFiles()) {
       setSharing(true);
@@ -185,7 +240,7 @@ export default function InvoicePage() {
           window.print();
           return;
         }
-        const file = new File([blob], `${invoiceNumber || "invoice"}.pdf`, { type: "application/pdf" });
+        const file = new File([blob], pdfFilename(), { type: "application/pdf" });
         await navigator.share({ files: [file] });
       } catch (err) {
         if (err?.name !== "AbortError") {
@@ -209,8 +264,8 @@ export default function InvoicePage() {
   const removeItem = (index) => setItems(items.filter((_, i) => i !== index));
 
   const subtotal = items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
-  const tax = subtotal * (taxRate / 100);
-  const total = subtotal + tax;
+  const tax = subtotal * (cisRate / 100);
+  const total = subtotal - tax;
 
   return (
     <>
@@ -220,30 +275,27 @@ export default function InvoicePage() {
           {/* Header */}
           <div className="print-header">
             <div className="print-header-left">
-              <img src={logo} alt="MJR Logo" className="print-logo" />
-              <div className="print-company-name">{companyName}</div>
-              <div className="print-company-detail">{companyAddress}</div>
-              <div className="print-company-detail">{companyEmail}</div>
-              <div className="print-company-detail">{companyPhone}</div>
-              <div className="print-company-detail">VAT: {companyVAT}</div>
-              <div className="print-company-detail">UTR: {companyUTR}</div>
+              <div className="print-company-name">{clientName || "—"}</div>
+              <div className="print-company-detail">{clientEmail}</div>
+              {clientUTR && <div className="print-company-detail">UTR: {clientUTR}</div>}
+              {clientAddress && <div className="print-company-detail">{clientAddress}</div>}
             </div>
             <div className="print-header-right">
               <div className="print-invoice-title">INVOICE</div>
-              <div className="print-invoice-num"># {invoiceNumber || "—"}</div>
-              <div className="print-balance-label">Balance Due</div>
+              <div className="print-invoice-num"># {invoiceRef()}</div>
               <div className="print-balance-amount">£{total.toFixed(2)}</div>
             </div>
           </div>
 
-          {/* Bill To */}
+          {/* Invoice To */}
           <div className="print-addresses">
             <div className="print-bill-to">
-              <div className="print-section-label">Bill To</div>
-              <div className="print-client-name">{clientName || "—"}</div>
-              <div className="print-client-detail">{clientAddress}</div>
-              <div className="print-client-detail">{clientEmail}</div>
-              {clientVAT && <div className="print-client-detail">VAT: {clientVAT}</div>}
+              <div className="print-section-label">Invoice To</div>
+              <div className="print-client-name">{companyName}</div>
+              <div className="print-client-detail">{companyAddress}</div>
+              <div className="print-client-detail">{companyEmail}</div>
+              <div className="print-client-detail">VAT: {companyVAT}</div>
+              <div className="print-client-detail">UTR: {companyUTR}</div>
             </div>
             <div className="print-dates">
               <div className="print-date-row">
@@ -264,8 +316,8 @@ export default function InvoicePage() {
                 <th className="print-th-num">#</th>
                 <th className="print-th-desc">Item & Description</th>
                 <th className="print-th-qty">Qty</th>
-                <th className="print-th-rate">Rate</th>
-                <th className="print-th-amount">Amount</th>
+                <th className="print-th-rate">Rate (£)</th>
+                <th className="print-th-amount">Amount (£)</th>
               </tr>
             </thead>
             <tbody>
@@ -290,10 +342,12 @@ export default function InvoicePage() {
                   <div className="print-notes-text">{notes}</div>
                 </>
               )}
-              {bankDetails && (
+              {(bankName || sortCode || accountNumber) && (
                 <>
                   <div className="print-notes-label" style={{ marginTop: 12 }}>Bank Details</div>
-                  <div className="print-notes-text">{bankDetails}</div>
+                  {bankName && <div className="print-notes-text">Bank: {bankName}</div>}
+                  {sortCode && <div className="print-notes-text">Sort Code: {sortCode}</div>}
+                  {accountNumber && <div className="print-notes-text">Account: {accountNumber}</div>}
                 </>
               )}
             </div>
@@ -303,15 +357,11 @@ export default function InvoicePage() {
                 <span>£{subtotal.toFixed(2)}</span>
               </div>
               <div className="print-total-row">
-                <span>VAT ({taxRate}%)</span>
-                <span>£{tax.toFixed(2)}</span>
+                <span>CIS Deduction ({cisRate}%)</span>
+                <span>- £{tax.toFixed(2)}</span>
               </div>
               <div className="print-total-row print-total-bold">
                 <span>Total</span>
-                <span>£{total.toFixed(2)}</span>
-              </div>
-              <div className="print-total-row print-total-due">
-                <span>Balance Due</span>
                 <span>£{total.toFixed(2)}</span>
               </div>
             </div>
@@ -341,22 +391,23 @@ export default function InvoicePage() {
             <h1 className="text-3xl font-bold">
               Invoice<span className="text-yellow-400">.</span>
             </h1>
-            <Button
-              onClick={() => handlePrint()}
-              className="hidden md:inline-flex bg-yellow-400 text-black hover:bg-yellow-300 font-semibold"
-            >
-              Print / Save PDF
-            </Button>
           </div>
 
-          {/* Sticky print button on mobile */}
-          <div className="fixed bottom-0 left-0 right-0 z-50 p-4 bg-black/80 backdrop-blur-md border-t border-white/10 md:hidden">
+          {/* Sticky bottom bar */}
+          <div className="fixed bottom-0 left-0 right-0 z-50 px-6 py-3 bg-black/80 backdrop-blur-md border-t border-white/10 flex gap-3 justify-end">
+            <Button
+              onClick={handleDownloadPDF}
+              disabled={sharing}
+              className="hidden md:inline-flex bg-white/10 border border-white/20 text-white hover:bg-white/20 font-semibold"
+            >
+              Download PDF
+            </Button>
             <Button
               onClick={() => handlePrint()}
               disabled={sharing}
-              className="w-full bg-yellow-400 text-black hover:bg-yellow-300 font-semibold py-3"
+              className="bg-yellow-400 text-black hover:bg-yellow-300 font-semibold"
             >
-              {sharing ? "Generating..." : "Share Invoice"}
+              {sharing ? "Generating..." : "Print / Share"}
             </Button>
           </div>
 
@@ -366,22 +417,40 @@ export default function InvoicePage() {
               <CardTitle className="text-white">Invoice Details</CardTitle>
             </CardHeader>
             <CardContent className="p-6">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 md:grid-cols-[1fr_1fr_1fr_110px] gap-4">
                 <div>
                   <Label className="text-gray-300 mb-1 block">Invoice Number</Label>
-                  <Input value={invoiceNumber} onChange={(e) => setInvoiceNumber(e.target.value)} placeholder="INV-001" className="bg-white/10 border-white/20 text-white placeholder:text-gray-500" />
+                  <div className="h-9 w-full rounded-md border border-white/20 bg-white/10 px-3 py-1 text-sm text-white flex items-center">
+                    {invoiceRef()}
+                  </div>
                 </div>
                 <div>
                   <Label className="text-gray-300 mb-1 block">Invoice Date</Label>
-                  <Input type="text" value={invoiceDate} onChange={(e) => setInvoiceDate(e.target.value)} placeholder="dd/mm/yyyy" className="bg-white/10 border-white/20 text-white placeholder:text-gray-500" />
+                  <select
+                    value={invoiceDate}
+                    onChange={(e) => setInvoiceDate(e.target.value)}
+                    className="h-9 w-full rounded-md border bg-white/10 border-white/20 text-white px-3 py-1 text-sm appearance-none"
+                  >
+                    {weekOptions.map((w) => (
+                      <option key={w.value} value={w.value} className="bg-gray-900">{w.label}</option>
+                    ))}
+                  </select>
                 </div>
                 <div>
                   <Label className="text-gray-300 mb-1 block">Due Date</Label>
-                  <Input type="text" value={dueDate} onChange={(e) => setDueDate(e.target.value)} placeholder="dd/mm/yyyy" className="bg-white/10 border-white/20 text-white placeholder:text-gray-500" />
+                  <Input type="text" value={dueDate} onChange={(e) => setDueDate(e.target.value)} placeholder="dd/mm/yyyy" className="h-9 bg-white/10 border-white/20 text-white placeholder:text-gray-500" />
                 </div>
                 <div>
-                  <Label className="text-gray-300 mb-1 block">VAT Rate (%)</Label>
-                  <Input type="number" value={taxRate} onChange={(e) => setTaxRate(Number(e.target.value))} className="bg-white/10 border-white/20 text-white" />
+                  <Label className="text-gray-300 mb-1 block">CIS Rate (%)</Label>
+                  <select
+                    value={cisRate}
+                    onChange={(e) => setCisRate(Number(e.target.value))}
+                    className="h-9 w-full rounded-md border bg-white/10 border-white/20 text-white px-3 py-1 text-sm appearance-none"
+                  >
+                    <option value={0} className="bg-gray-900">0% Gross</option>
+                    <option value={20} className="bg-gray-900">20% Gross</option>
+                    <option value={30} className="bg-gray-900">30% Gross</option>
+                  </select>
                 </div>
               </div>
             </CardContent>
@@ -393,22 +462,9 @@ export default function InvoicePage() {
               <CardHeader>
                 <CardTitle className="text-white text-sm">From</CardTitle>
               </CardHeader>
-              <CardContent className="p-6 space-y-2">
-                <div className="text-white font-medium">{companyName}</div>
-                <div className="text-gray-300 text-sm">{companyAddress}</div>
-                <div className="text-gray-300 text-sm">{companyEmail}</div>
-                <div className="text-gray-300 text-sm">VAT: {companyVAT}</div>
-                <div className="text-gray-300 text-sm">UTR: {companyUTR}</div>
-              </CardContent>
-            </Card>
-
-            <Card className="bg-white/5 border-white/10 backdrop-blur-md">
-              <CardHeader>
-                <CardTitle className="text-white text-sm">To (client)</CardTitle>
-              </CardHeader>
               <CardContent className="p-6 space-y-4">
                 <div className="relative">
-                  <Label className="text-gray-300 mb-1 block">Client Name</Label>
+                  <Label className="text-gray-300 mb-1 block">Name</Label>
                   <Input
                     value={clientName}
                     onChange={(e) => handleClientNameChange(e.target.value)}
@@ -432,17 +488,40 @@ export default function InvoicePage() {
                   )}
                 </div>
                 <div>
-                  <Label className="text-gray-300 mb-1 block">Address</Label>
-                  <textarea value={clientAddress} onChange={(e) => setClientAddress(e.target.value)} rows={2} className="flex w-full rounded-md border bg-white/10 border-white/20 text-white px-3 py-2 text-sm placeholder:text-gray-500" />
-                </div>
-                <div>
                   <Label className="text-gray-300 mb-1 block">Email</Label>
                   <Input value={clientEmail} onChange={(e) => setClientEmail(e.target.value)} className="bg-white/10 border-white/20 text-white" />
                 </div>
                 <div>
-                  <Label className="text-gray-300 mb-1 block">VAT Number (optional)</Label>
-                  <Input value={clientVAT} onChange={(e) => setClientVAT(e.target.value)} placeholder="e.g. GB 123 4567 89" className="bg-white/10 border-white/20 text-white placeholder:text-gray-500" />
+                  <Label className="text-gray-300 mb-1 block">UTR Number</Label>
+                  <Input
+                    type="number"
+                    value={clientUTR}
+                    onChange={(e) => {
+                      const v = e.target.value.replace(/\D/g, "").slice(0, 10);
+                      setClientUTR(v);
+                    }}
+                    placeholder="10-digit UTR"
+                    maxLength={10}
+                    className="bg-white/10 border-white/20 text-white placeholder:text-gray-500"
+                  />
                 </div>
+                <div>
+                  <Label className="text-gray-300 mb-1 block">Address (optional)</Label>
+                  <textarea value={clientAddress} onChange={(e) => setClientAddress(e.target.value)} rows={2} className="flex w-full rounded-md border bg-white/10 border-white/20 text-white px-3 py-2 text-sm placeholder:text-gray-500" />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-white/5 border-white/10 backdrop-blur-md">
+              <CardHeader>
+                <CardTitle className="text-white text-sm">Invoice To</CardTitle>
+              </CardHeader>
+              <CardContent className="p-6 space-y-2">
+                <div className="text-white font-medium">{companyName}</div>
+                <div className="text-gray-300 text-sm">{companyAddress}</div>
+                <div className="text-gray-300 text-sm">{companyEmail}</div>
+                <div className="text-gray-300 text-sm">VAT: {companyVAT}</div>
+                <div className="text-gray-300 text-sm">UTR: {companyUTR}</div>
               </CardContent>
             </Card>
           </div>
@@ -460,8 +539,8 @@ export default function InvoicePage() {
                     <TableRow className="border-white/10">
                       <TableHead className="text-gray-300">Description</TableHead>
                       <TableHead className="text-gray-300 w-20">Qty</TableHead>
-                      <TableHead className="text-gray-300 w-28">Unit Price (£)</TableHead>
-                      <TableHead className="text-gray-300 w-24 text-right">Total (£)</TableHead>
+                      <TableHead className="text-gray-300 w-28">Rate (£)</TableHead>
+                      <TableHead className="text-gray-300 w-24 text-right">Amount (£)</TableHead>
                       <TableHead className="w-10"></TableHead>
                     </TableRow>
                   </TableHeader>
@@ -515,36 +594,54 @@ export default function InvoicePage() {
                         <Input type="number" min={1} value={item.quantity} onChange={(e) => updateItem(i, "quantity", Number(e.target.value))} className="bg-white/10 border-white/20 text-white" />
                       </div>
                       <div>
-                        <Label className="text-gray-400 text-xs mb-1 block">Unit Price (£)</Label>
+                        <Label className="text-gray-400 text-xs mb-1 block">Rate (£)</Label>
                         <Input type="number" min={0} step={0.01} value={item.unitPrice} onChange={(e) => updateItem(i, "unitPrice", Number(e.target.value))} className="bg-white/10 border-white/20 text-white" />
                       </div>
                     </div>
                     <div className="text-right text-yellow-400 font-medium text-sm">
-                      Total: £{(item.quantity * item.unitPrice).toFixed(2)}
+                      Amount: £{(item.quantity * item.unitPrice).toFixed(2)}
                     </div>
                   </div>
                 ))}
               </div>
 
-              <Button onClick={addItem} className="mt-4 bg-yellow-400 text-black hover:bg-yellow-500">
-                + Add Item
-              </Button>
+              <div className="mt-4 flex items-start justify-between border-t border-white/10 pt-4">
+                <Button onClick={addItem} className="bg-yellow-400 text-black hover:bg-yellow-500">
+                  + Add Item
+                </Button>
+
+                <div className="flex flex-col items-end gap-1 text-sm">
+                  <div className="text-gray-300">
+                    Subtotal: <span className="text-white font-medium ml-2">£{subtotal.toFixed(2)}</span>
+                  </div>
+                  <div className="text-gray-300">
+                    CIS Deduction ({cisRate}%): <span className="text-white font-medium ml-2">- £{tax.toFixed(2)}</span>
+                  </div>
+                  <div className="text-xl mt-2 font-bold text-yellow-400">
+                    Total: £{total.toFixed(2)}
+                  </div>
+                </div>
+              </div>
             </CardContent>
           </Card>
 
-          {/* Totals */}
+          {/* Bank Details */}
           <Card className="bg-white/5 border-white/10 backdrop-blur-md mb-6">
-            <CardContent className="p-6">
-              <div className="flex flex-col items-end gap-1 text-sm">
-                <div className="text-gray-300">
-                  Subtotal: <span className="text-white font-medium ml-2">£{subtotal.toFixed(2)}</span>
-                </div>
-                <div className="text-gray-300">
-                  VAT ({taxRate}%): <span className="text-white font-medium ml-2">£{tax.toFixed(2)}</span>
-                </div>
-                <div className="text-xl mt-2 font-bold text-yellow-400">
-                  Total: £{total.toFixed(2)}
-                </div>
+            <CardHeader>
+              <CardTitle className="text-white">Bank Details</CardTitle>
+            </CardHeader>
+            <CardContent className="p-6 pt-0 grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <Label className="text-gray-300 mb-1 block">Bank</Label>
+                <Input value={bankName} onChange={(e) => setBankName(e.target.value)} placeholder="e.g. Barclays" className="bg-white/10 border-white/20 text-white placeholder:text-gray-500" />
+              </div>
+              <div>
+                <Label className="text-gray-300 mb-1 block">Sort Code</Label>
+                <Input value={sortCode} onChange={(e) => setSortCode(e.target.value)} placeholder="00-00-00" className="bg-white/10 border-white/20 text-white placeholder:text-gray-500" />
+              </div>
+              <div>
+                <Label className="text-gray-300 mb-1 block">Account</Label>
+                <Input value={accountNumber} onChange={(e) => setAccountNumber(e.target.value)} placeholder="12345678" className="bg-white/10 border-white/20 text-white placeholder:text-gray-500" />
               </div>
             </CardContent>
           </Card>
@@ -555,9 +652,11 @@ export default function InvoicePage() {
               <CardTitle className="text-white">Notes</CardTitle>
             </CardHeader>
             <CardContent className="p-6 pt-0">
-              <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} placeholder="Payment terms, thank you message, etc." className="flex w-full rounded-md border bg-white/10 border-white/20 text-white px-3 py-2 text-sm placeholder:text-gray-500" />
+              <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} placeholder="Payment terms, etc." className="flex w-full rounded-md border bg-white/10 border-white/20 text-white px-3 py-2 text-sm placeholder:text-gray-500" />
             </CardContent>
           </Card>
+
+          <div className="pb-20" />
         </div>
       </div>
     </>
